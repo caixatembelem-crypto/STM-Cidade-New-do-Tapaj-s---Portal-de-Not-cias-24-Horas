@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Beto Siqueira - Portal de Notícias 24h</title>
+    <style>
+        :root {
+            --primary-color: #c41e3a;
+            --secondary-color: #1a1a2e;
+            --accent-color: #0f3460;
+            --text-color: #333;
+            --bg-color: #f5f5f5;
+            --card-bg: #ffffff;
+            --border-color: #e0e0e0;
+        }
+
+        body.dark-mode {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --text-color: #e0e0e0;
+            --secondary-color: #000000;
+            --border-color: #333;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg-color); color: var(--text-color); transition: 0.3s; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+
+        /* Header & Nav */
+        header { background: linear-gradient(135deg, var(--primary-color), #8b1428); color: white; padding: 40px 0; text-align: center; }
+        nav { background: var(--accent-color); sticky: top; position: sticky; top: 0; z-index: 1000; }
+        nav ul { list-style: none; display: flex; justify-content: center; flex-wrap: wrap; }
+        nav a { color: white; text-decoration: none; padding: 15px 20px; display: block; font-weight: bold; text-transform: uppercase; font-size: 0.8rem; }
+        nav a:hover, nav a.active { background: var(--primary-color); }
+
+        /* Ticker */
+        .news-ticker { background: #ffcc00; color: #000; overflow: hidden; white-space: nowrap; padding: 10px 0; display: flex; font-weight: bold; }
+        .ticker-content { display: inline-block; animation: ticker 40s linear infinite; }
+        @keyframes ticker { 0% { transform: translateX(100%); } 100% { transform: translateX(-100%); } }
+
+        /* Layout */
+        .main-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 30px; margin-top: 30px; }
+        .news-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+        
+        /* Cards */
+        .news-card { background: var(--card-bg); border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.1); cursor: pointer; transition: 0.3s; }
+        .news-card:hover { transform: translateY(-5px); }
+        .news-image { height: 180px; background: #ddd; display: flex; align-items: center; justify-content: center; font-size: 3rem; overflow: hidden; }
+        .news-image img { width: 100%; height: 100%; object-fit: cover; }
+        .news-content { padding: 15px; }
+        .news-title { font-size: 1.1rem; margin-bottom: 10px; color: var(--primary-color); }
+        .news-excerpt { font-size: 0.9rem; color: #666; margin-bottom: 15px; }
+        
+        /* Widgets */
+        .sidebar-widget { background: var(--card-bg); padding: 20px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .btn-whatsapp { background: #25d366; color: white !important; padding: 5px 10px; border-radius: 4px; text-decoration: none; font-size: 0.8rem; }
+
+        /* Back to Top */
+        #back-to-top { position: fixed; bottom: 20px; right: 20px; display: none; background: var(--primary-color); color: white; border: none; border-radius: 50%; width: 40px; height: 40px; cursor: pointer; z-index: 2000; }
+
+        @media (max-width: 768px) { .main-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+    <div style="background: var(--secondary-color); color: white; padding: 10px 0; font-size: 0.8rem;">
+        <div class="container" style="display: flex; justify-content: space-between;">
+            <span id="date-display"></span>
+            <div>
+                <button onclick="toggleTheme()" style="background:none; border:1px solid white; color:white; cursor:pointer; border-radius:10px; padding: 2px 10px;">🌓 Alternar Tema</button>
+            </div>
+        </div>
+    </div>
+
+    <header>
+        <h1>BETO SIQUEIRA NEWS</h1>
+        <p>STM Cidade New do Tapajós - Informação em Tempo Real</p>
+    </header>
+
+    <nav>
+        <ul>
+            <li><a href="#" class="active" onclick="fetchNews('Brasil')">🏠 Início</a></li>
+            <li><a href="#" onclick="fetchNews('Política')">Política</a></li>
+            <li><a href="#" onclick="fetchNews('Economia')">Economia</a></li>
+            <li><a href="#" onclick="fetchNews('Esportes')">Esportes</a></li>
+            <li><a href="#" onclick="fetchNews('Santarém')">Santarém</a></li>
+        </ul>
+    </nav>
+
+    <div class="news-ticker">
+        <div style="background:red; color:white; padding:0 10px; z-index:10;">PLANTÃO:</div>
+        <div id="ticker-text" class="ticker-content">Carregando últimas notícias...</div>
+    </div>
+
+    <div class="container" style="margin-top: 20px;">
+        <div style="display: flex; gap: 10px;">
+            <input type="text" id="search-input" placeholder="Pesquisar notícia..." style="flex:1; padding:10px; border-radius:5px; border:1px solid #ccc;">
+            <button onclick="searchManual()" style="padding:10px 20px; background:var(--primary-color); color:white; border:none; border-radius:5px; cursor:pointer;">BUSCAR</button>
+        </div>
+    </div>
+
+    <div class="container main-grid">
+        <main>
+            <div style="background:black; aspect-ratio:16/9; margin-bottom:20px; border-radius:8px; overflow:hidden;">
+                <iframe width="100%" height="100%" src="https://www.youtube.com/embed/UkrO8mOg2sA?autoplay=1&mute=1" frameborder="0" allowfullscreen></iframe>
+            </div>
+            <h2 id="section-title" style="margin-bottom:20px; border-left: 5px solid var(--primary-color); padding-left: 10px;">Últimas Notícias</h2>
+            <div id="news-container" class="news-grid"></div>
+        </main>
+
+        <aside>
+            <div class="sidebar-widget" id="weather-widget">
+                <h4>🌤️ Clima em Santarém</h4>
+                <div id="weather-content" style="text-align:center; padding:10px;">Carregando...</div>
+            </div>
+            <div class="sidebar-widget">
+                <h4>🔥 Mais Lidas</h4>
+                <div id="trending-list" style="font-size:0.9rem; margin-top:10px;"></div>
+            </div>
+        </aside>
+    </div>
+
+    <button id="back-to-top">↑</button>
+
+    <footer style="background:var(--secondary-color); color:white; padding:40px 0; margin-top:50px;">
+        <div class="container" style="text-align:center;">
+            <p>📍 Santarém - Pará | Beto Siqueira News</p>
+            <button onclick="openAdmin()" style="margin-top:20px; opacity:0.3; background:none; color:white; border:none; cursor:pointer;">Acesso Restrito</button>
+        </div>
+    </footer>
+
+    <div id="admin-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); z-index:3000; align-items:center; justify-content:center;">
+        <div style="background:white; padding:20px; border-radius:8px; width:400px; color:#333;">
+            <h3>Nova Notícia Local</h3>
+            <input type="password" id="adm-pass" placeholder="Senha" style="width:100%; margin:10px 0; padding:8px;">
+            <input type="text" id="adm-title" placeholder="Título" style="width:100%; margin:10px 0; padding:8px;">
+            <input type="text" id="adm-img" placeholder="URL da Imagem" style="width:100%; margin:10px 0; padding:8px;">
+            <textarea id="adm-content" placeholder="Texto..." style="width:100%; height:80px; margin:10px 0; padding:8px;"></textarea>
+            <button onclick="saveNews()" style="width:100%; background:green; color:white; border:none; padding:10px; cursor:pointer;">PUBLICAR</button>
+            <button onclick="closeAdmin()" style="width:100%; margin-top:5px; background:#ccc; border:none; padding:10px; cursor:pointer;">FECHAR</button>
+        </div>
+    </div>
+
+    <script>
+        // 1. DATA E TEMA
+        document.getElementById('date-display').textContent = new Date().toLocaleDateString('pt-BR', {weekday:'long', day:'numeric', month:'long'});
+        function toggleTheme() {
+            document.body.classList.toggle('dark-mode');
+            localStorage.setItem('theme', document.body.classList.contains('dark-mode') ? 'dark' : 'light');
+        }
+        if(localStorage.getItem('theme') === 'dark') document.body.classList.add('dark-mode');
+
+        // 2. BUSCA DE NOTÍCIAS
+        async function fetchNews(query = 'Brasil') {
+            const container = document.getElementById('news-container');
+            const ticker = document.getElementById('ticker-text');
+            document.getElementById('section-title').textContent = "Notícias sobre: " + query;
+            
+            try {
+                const rssUrl = `https://news.google.com/rss/search?q=${query}&hl=pt-BR&gl=BR&ceid=BR:pt-419`;
+                const response = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}`);
+                const data = await response.json();
+
+                // Unir com notícias locais do Admin
+                const myNews = JSON.parse(localStorage.getItem('my_local_news')) || [];
+                const allNews = [...myNews, ...data.items];
+
+                // Renderizar
+                container.innerHTML = allNews.map(item => {
+                    const img = item.image ? `<img src="${item.image}">` : '🗞️';
+                    const shareText = encodeURIComponent(`*${item.title}*\n${item.link}`);
+                    return `
+                        <div class="news-card">
+                            <div class="news-image" onclick="window.open('${item.link}','_blank')">${img}</div>
+                            <div class="news-content">
+                                <h3 class="news-title">${item.title}</h3>
+                                <div style="display:flex; justify-content:space-between; align-items:center;">
+                                    <a href="https://wa.me/?text=${shareText}" target="_blank" class="btn-whatsapp">📲 Zap</a>
+                                    <span style="font-size:0.7rem; color:gray;">${new Date(item.pubDate).toLocaleDateString()}</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                ticker.innerHTML = data.items.slice(0,10).map(i => ` • ${i.title} `).join(' ');
+                
+                document.getElementById('trending-list').innerHTML = data.items.slice(0,5).map((i, idx) => `
+                    <p style="margin-bottom:8px; cursor:pointer;" onclick="window.open('${i.link}')"><b>${idx+1}.</b> ${i.title.substring(0,50)}...</p>
+                `).join('');
+
+            } catch (e) { container.innerHTML = "Erro ao carregar."; }
+        }
+
+        // 3. CLIMA
+        async function loadWeather() {
+            try {
+                const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=-2.44&longitude=-54.70&current=temperature_2m,weather_code');
+                const data = await res.json();
+                document.getElementById('weather-content').innerHTML = `<h3>${Math.round(data.current.temperature_2m)}°C</h3><p>Santarém, PA</p>`;
+            } catch (e) {}
+        }
+
+        // 4. ADMIN E BUSCA
+        function openAdmin() { document.getElementById('admin-modal').style.display = 'flex'; }
+        function closeAdmin() { document.getElementById('admin-modal').style.display = 'none'; }
+        function saveNews() {
+            if(document.getElementById('adm-pass').value !== "123") return alert("Senha!");
+            const news = {
+                title: "📍 LOCAL: " + document.getElementById('adm-title').value,
+                image: document.getElementById('adm-img').value,
+                link: "#", pubDate: new Date().toISOString()
+            };
+            const list = JSON.parse(localStorage.getItem('my_local_news')) || [];
+            list.unshift(news);
+            localStorage.setItem('my_local_news', JSON.stringify(list));
+            location.reload();
+        }
+        function searchManual() { fetchNews(document.getElementById('search-input').value); }
+
+        // 5. VOLTAR AO TOPO
+        window.onscroll = () => {
+            document.getElementById("back-to-top").style.display = (window.scrollY > 400) ? "block" : "none";
+        };
+        document.getElementById("back-to-top").onclick = () => window.scrollTo({top:0, behavior:'smooth'});
+
+        window.onload = () => { fetchNews(); loadWeather(); };
+    </script>
+</body>
+</html>
